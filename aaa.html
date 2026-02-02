@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>小2算数：図を使って考えよう（完成版）</title>
+    <style>
+        :root {
+            --primary-color: #4A90E2;
+            --accent-color: #F5A623;
+            --bg-color: #f0f8ff;
+            --text-color: #333;
+            --box-bg: #fff;
+        }
+
+        body {
+            font-family: "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            margin: 0;
+            padding: 10px;
+            min-height: 100vh;
+            user-select: none;
+            box-sizing: border-box;
+        }
+
+        h1 {
+            font-size: 1.3rem;
+            color: var(--primary-color);
+            margin: 0 0 10px 0;
+        }
+
+        .container {
+            background: var(--box-bg);
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            padding: 15px 20px;
+            width: 95%;
+            max-width: 600px;
+            text-align: center;
+        }
+
+        /* 問題文エリア */
+        #question-text {
+            font-size: 1.1rem;
+            line-height: 1.6;
+            margin-bottom: 15px;
+            text-align: left;
+            border-bottom: 2px dashed #ddd;
+            padding-bottom: 10px;
+        }
+
+        .highlight {
+            color: #d0021b;
+            font-weight: bold;
+            text-decoration: underline;
+        }
+
+        /* テープ図エリア */
+        .tape-diagram-area {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin: 25px 0 10px 0; /* 上の余白を少し確保（ラベル用） */
+            position: relative;
+        }
+
+        /* ドロップゾーン共通 */
+        .drop-zone {
+            border: 2px dashed #bbb;
+            background-color: #fafafa;
+            border-radius: 6px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 1rem; 
+            font-weight: bold;
+            color: #aaa;
+            transition: background-color 0.3s, border-color 0.3s;
+            position: relative;
+            overflow: hidden;
+            padding: 0;
+        }
+
+        .drop-zone.drag-over {
+            background-color: #e3f2fd;
+            border-color: var(--primary-color);
+        }
+
+        .drop-zone div {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background-color: transparent;
+            border: none;
+            box-shadow: none;
+            cursor: grab;
+        }
+
+        /* 全体（上のテープ） */
+        .total-row {
+            width: 300px;
+            height: 50px;
+            margin-bottom: 10px;
+            position: relative;
+        }
+        
+        .total-zone {
+            width: 100%;
+            height: 100%;
+            border: 2px solid var(--primary-color);
+            background-color: #eaf4ff;
+        }
+
+        /* カッコ */
+        .total-bracket {
+            position: absolute;
+            top: -12px;
+            left: 0;
+            width: 100%;
+            height: 8px;
+            border-top: 2px solid #333;
+            border-left: 2px solid #333;
+            border-right: 2px solid #333;
+        }
+        .total-label {
+            position: absolute;
+            top: -32px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 0.9rem;
+            color: #555;
+            background: #fff;
+            padding: 0 5px;
+            font-weight: bold; /* 少し強調 */
+        }
+
+        /* 部分（下のテープ） */
+        .parts-row {
+            display: flex;
+            width: 300px;
+            height: 50px;
+        }
+
+        .part-zone {
+            width: 50%;
+            height: 100%;
+            border: 2px solid var(--accent-color);
+            background-color: #fff8e1;
+            box-sizing: border-box;
+        }
+        
+        .part-zone:first-child {
+            border-right: 1px dashed var(--accent-color);
+        }
+        .part-zone:last-child {
+            border-left: 1px dashed var(--accent-color);
+        }
+
+        /* 下のラベル（ぶぶん） */
+        .parts-labels-row {
+            display: flex;
+            width: 300px;
+            margin-top: 5px;
+        }
+        
+        .part-label-item {
+            width: 50%;
+            text-align: center;
+            font-size: 0.85rem;
+            color: #555;
+        }
+
+        /* アイテム（ドラッグするもの） */
+        .items-container {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 15px;
+            min-height: 60px;
+            padding: 8px;
+            background-color: #f9f9f9;
+            border-radius: 10px;
+        }
+
+        .draggable-item {
+            width: auto;
+            min-width: 90px;
+            padding: 0 8px;
+            height: 42px;
+            background-color: #fff;
+            border: 2px solid #666;
+            border-radius: 6px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 0.95rem;
+            font-weight: bold;
+            cursor: grab;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.15);
+            white-space: nowrap;
+        }
+
+        .draggable-item:active {
+            cursor: grabbing;
+        }
+
+        .draggable-item.hidden {
+            display: none;
+        }
+
+        .item-box {
+            color: #d0021b;
+            border-color: #d0021b;
+            background-color: #fff0f0;
+        }
+
+        /* ボタン */
+        .btn-group {
+            margin-top: 15px;
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+        }
+
+        button {
+            padding: 10px 20px;
+            font-size: 1rem;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: bold;
+            box-shadow: 0 3px 0 rgba(0,0,0,0.1);
+            transition: transform 0.1s, box-shadow 0.1s;
+        }
+
+        button:active {
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 rgba(0,0,0,0.1);
+        }
+
+        #check-btn {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        #next-btn {
+            background-color: var(--accent-color);
+            color: white;
+            display: none;
+        }
+
+        #message {
+            margin-top: 10px;
+            font-weight: bold;
+            font-size: 1.1rem;
+            min-height: 1.5em;
+        }
+
+        .correct { color: #28a745; }
+        .wrong { color: #dc3545; }
+
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>図を使って 考えよう</h1>
+        
+        <div id="question-text">
+            </div>
+
+        <div class="tape-diagram-area">
+            <div class="total-row">
+                <div class="total-label">ぜんたい</div>
+                <div class="total-bracket"></div>
+                <div class="drop-zone total-zone" id="zone-total"></div>
+            </div>
+
+            <div class="parts-row">
+                <div class="drop-zone part-zone" id="zone-part1"></div>
+                <div class="drop-zone part-zone" id="zone-part2"></div>
+            </div>
+            
+            <div class="parts-labels-row">
+                <div class="part-label-item">ぶぶん</div>
+                <div class="part-label-item">ぶぶん</div>
+            </div>
+        </div>
+
+        <p style="font-size:0.9rem; margin: 5px 0;">カードを ドラッグして、正しい場所に おきましょう。</p>
+
+        <div class="items-container" id="items-container">
+            </div>
+
+        <div id="message"></div>
+
+        <div class="btn-group">
+            <button id="check-btn" onclick="checkAnswer()">こたえあわせ</button>
+            <button id="next-btn" onclick="initGame()">つぎの 問題</button>
+        </div>
+    </div>
+
+<script>
+    // 状態管理
+    let currentProblem = {};
+    
+    // アイテムID管理
+    const ID_TOTAL = 'id_total';
+    const ID_PART1 = 'id_part1';
+    const ID_PART2 = 'id_part2';
+
+    // 初期化
+    window.onload = initGame;
+
+    function initGame() {
+        // UIリセット
+        document.getElementById('zone-total').innerHTML = '';
+        document.getElementById('zone-part1').innerHTML = '';
+        document.getElementById('zone-part2').innerHTML = '';
+        document.getElementById('message').textContent = '';
+        document.getElementById('message').className = '';
+        document.getElementById('check-btn').style.display = 'inline-block';
+        document.getElementById('next-btn').style.display = 'none';
+        
+        generateProblem();
+    }
+
+    function generateProblem() {
+        const type = Math.floor(Math.random() * 2); 
+        
+        const partA_num = Math.floor(Math.random() * 15) + 5; 
+        const partB_num = Math.floor(Math.random() * 15) + 5; 
+        const total_num = partA_num + partB_num;
+
+        let questionText = "";
+        let itemsData = [];
+
+        if (type === 0) {
+            // パターンA: はじめの数が不明
+            const things = ["あめ", "みかん", "クッキー", "いちご"];
+            const thing = things[Math.floor(Math.random() * things.length)];
+            
+            questionText = `${thing}が <span class="highlight">何こか</span> ありました。<br>` +
+                           `<span class="highlight">${partA_num}こ</span> 食べたら、のこりが <span class="highlight">${partB_num}こ</span> になりました。<br>` +
+                           `はじめに ${thing}は 何こ ありましたか。`;
+
+            itemsData = [
+                { id: ID_TOTAL, text: `はじめに □こ`, isBox: true },
+                { id: ID_PART1, text: `食べた ${partA_num}こ`, isBox: false },
+                { id: ID_PART2, text: `のこり ${partB_num}こ`, isBox: false }
+            ];
+
+            currentProblem = {
+                correctTopId: ID_TOTAL,
+                correctBottomIds: [ID_PART1, ID_PART2]
+            };
+
+        } else {
+            // パターンB: 片方の部分が不明
+            questionText = `公園に 子どもが あわせて <span class="highlight">${total_num}人</span> います。<br>` +
+                           `男の子は <span class="highlight">${partA_num}人</span> です。<br>` +
+                           `女の子は <span class="highlight">何人</span> ですか。`;
+
+            itemsData = [
+                { id: ID_TOTAL, text: `あわせて ${total_num}人`, isBox: false },
+                { id: ID_PART1, text: `男の子 ${partA_num}人`, isBox: false },
+                { id: ID_PART2, text: `女の子 □人`, isBox: true }
+            ];
+
+            currentProblem = {
+                correctTopId: ID_TOTAL,
+                correctBottomIds: [ID_PART1, ID_PART2]
+            };
+        }
+
+        document.getElementById('question-text').innerHTML = questionText;
+        createDraggableItems(itemsData);
+    }
+
+    function createDraggableItems(itemsData) {
+        const container = document.getElementById('items-container');
+        container.innerHTML = '';
+        
+        const shuffled = [...itemsData].sort(() => Math.random() - 0.5);
+
+        shuffled.forEach(item => {
+            const el = document.createElement('div');
+            el.className = 'draggable-item';
+            if (item.isBox) el.classList.add('item-box');
+            
+            el.textContent = item.text;
+            el.setAttribute('data-id', item.id);
+            el.draggable = true;
+
+            el.addEventListener('dragstart', dragStart);
+            container.appendChild(el);
+        });
+
+        setupDropZones();
+    }
+
+    let draggedElement = null;
+
+    function dragStart(e) {
+        draggedElement = e.target;
+        e.dataTransfer.setData('text/plain', e.target.getAttribute('data-id'));
+        e.dataTransfer.effectAllowed = 'move';
+        
+        setTimeout(() => {
+            e.target.classList.add('hidden');
+        }, 0);
+    }
+
+    function setupDropZones() {
+        const zones = document.querySelectorAll('.drop-zone, #items-container');
+        zones.forEach(zone => {
+            zone.addEventListener('dragover', dragOver);
+            zone.addEventListener('dragleave', dragLeave);
+            zone.addEventListener('drop', drop);
+            
+            if(zone.classList.contains('drop-zone')) {
+                zone.addEventListener('click', (e) => {
+                    if (e.target.classList.contains('draggable-item')) {
+                        returnToContainer(e.target);
+                    }
+                });
+            }
+        });
+    }
+
+    function dragOver(e) {
+        e.preventDefault(); 
+        e.dataTransfer.dropEffect = 'move';
+        
+        let target = e.currentTarget;
+        if (!target.classList.contains('drop-zone') && !target.id === 'items-container') {
+             target = target.closest('.drop-zone') || document.getElementById('items-container');
+        }
+
+        if (target && target.classList.contains('drop-zone')) {
+            target.classList.add('drag-over');
+        }
+    }
+
+    function dragLeave(e) {
+        if (e.currentTarget.classList.contains('drop-zone')) {
+            e.currentTarget.classList.remove('drag-over');
+        }
+    }
+
+    function drop(e) {
+        e.preventDefault();
+        
+        let zone = e.currentTarget;
+        if (!zone.classList.contains('drop-zone') && zone.id !== 'items-container') {
+             zone = zone.closest('.drop-zone') || document.getElementById('items-container');
+        }
+
+        if (zone.classList.contains('drop-zone')) {
+            zone.classList.remove('drag-over');
+        }
+
+        if (zone.classList.contains('drop-zone') && zone.children.length > 0) {
+            const existingItem = zone.children[0];
+            returnToContainer(existingItem);
+        }
+
+        if (draggedElement) {
+            draggedElement.classList.remove('hidden');
+            zone.appendChild(draggedElement);
+        }
+    }
+
+    function returnToContainer(element) {
+        element.classList.remove('hidden');
+        document.getElementById('items-container').appendChild(element);
+    }
+
+    function checkAnswer() {
+        const msg = document.getElementById('message');
+        const zoneTotal = document.getElementById('zone-total');
+        const zonePart1 = document.getElementById('zone-part1');
+        const zonePart2 = document.getElementById('zone-part2');
+
+        if (zoneTotal.children.length === 0 || 
+            zonePart1.children.length === 0 || 
+            zonePart2.children.length === 0) {
+            
+            msg.textContent = "すべての わくに カードを おいてね。";
+            msg.className = "";
+            return;
+        }
+
+        const userTopId = zoneTotal.children[0].getAttribute('data-id');
+        const userPart1Id = zonePart1.children[0].getAttribute('data-id');
+        const userPart2Id = zonePart2.children[0].getAttribute('data-id');
+
+        const isTopCorrect = (userTopId === currentProblem.correctTopId);
+        
+        const userBottomIds = [userPart1Id, userPart2Id];
+        const correctBottomIds = currentProblem.correctBottomIds;
+        
+        const isBottomCorrect = userBottomIds.every(id => correctBottomIds.includes(id)) &&
+                                correctBottomIds.every(id => userBottomIds.includes(id));
+
+        if (isTopCorrect && isBottomCorrect) {
+            msg.textContent = "せいかい！ すごい！";
+            msg.className = "correct";
+            document.getElementById('check-btn').style.display = 'none';
+            document.getElementById('next-btn').style.display = 'inline-block';
+        } else {
+            msg.textContent = "あれ？ もういちど 図をよく見てみよう。";
+            msg.className = "wrong";
+        }
+    }
+</script>
+
+</body>
+</html>
